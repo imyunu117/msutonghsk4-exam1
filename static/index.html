@@ -41,8 +41,8 @@
           <strong>Cấu trúc bài thi (3 Phần · 5 Câu):</strong>
           <ul style="margin:6px 0 0; padding-left:20px;">
             <li><strong>Phần 1 (Câu 1 – 2 · <span class="zh">听后复述</span>):</strong> Nghe đoạn văn ngắn cho từng câu và nhắc lại sau tiếng "嘀" (40 giây/câu).</li>
-            <li><strong>Phần 2 (Câu 3 · <span class="zh">看图说话</span>):</strong> Xem 3 bức tranh, chuẩn bị tối đa 3 phút và nói thành đoạn văn (2 phút).</li>
-            <li><strong>Phần 3 (Câu 4 – 5 · <span class="zh">回答问题</span>):</strong> Đọc 2 câu hỏi, chuẩn bị tối đa 7 phút và ghi âm trả lời từng câu (2 phút/câu).</li>
+            <li><strong>Phần 2 (Câu 3 · <span class="zh">看图说话</span>):</strong> Xem 3 bức tranh, chuẩn bị 3 phút và nói thành đoạn văn (2 phút).</li>
+            <li><strong>Phần 3 (Câu 4 – 5 · <span class="zh">回答问题</span>):</strong> Đọc 2 câu hỏi, chuẩn bị 7 phút và trả lời từng câu (2 phút/câu).</li>
           </ul>
         </div>
 
@@ -115,7 +115,6 @@
                 <div class="timer-val" id="stage-timer">00:00</div>
               </div>
             </div>
-            <button type="button" id="btn-submit-top" class="btn btn-jade">Nộp bài thi</button>
           </div>
         </div>
 
@@ -129,23 +128,17 @@
       <div class="card" style="padding:16px 20px;">
         <div class="audio-panel" style="margin:0;">
           <div class="audio-panel-head">
-            <span><strong>🔊 Lời chào & Giới thiệu chung kỳ thi</strong> <span class="muted">(Tùy chọn nghe trước khi làm Phần 1)</span></span>
+            <span><strong id="audio-stage-title">🔊 Lời chào & Giới thiệu chung kỳ thi</strong></span>
           </div>
-          <audio id="intro-audio" controls preload="metadata"></audio>
+          <div id="audio-explanation" class="muted" style="margin-top:8px;"></div>
+          <button type="button" id="btn-resume-audio" class="btn btn-primary hidden" style="margin-top:10px;">▶ Tiếp tục bài thi</button>
+          <audio id="exam-audio" preload="auto"></audio>
         </div>
       </div>
 
       <!-- Nội dung từng Phần & từng Câu -->
       <div id="part-container"></div>
 
-      <!-- Điều hướng cuối trang -->
-      <div class="card" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px;">
-        <button type="button" id="btn-prev-part" class="btn">← Phần trước</button>
-        <div style="display:flex; gap:10px; flex-wrap:wrap;">
-          <button type="button" id="btn-next-part" class="btn btn-primary">Phần tiếp theo →</button>
-          <button type="button" id="btn-submit-bottom" class="btn btn-jade hidden">✓ Hoàn tất & Nộp bài thi</button>
-        </div>
-      </div>
     </section>
 
     <!-- MÀN HÌNH 3: NỘP BÀI THÀNH CÔNG -->

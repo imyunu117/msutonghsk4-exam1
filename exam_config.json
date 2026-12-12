@@ -4,6 +4,42 @@
   "subtitle": "KHÓA TÍCH HỢP TRUNG CẤP · Chuẩn HSK 4 Khẩu ngữ",
   "total_questions": 5,
   "recommended_total_minutes": 20,
+  "continuous_audio": "/assets/audio/exam_full.m4a",
+  "continuous_timeline": "/assets/audio/exam_timeline.json",
+  "explanations_vi": {
+    "intro": [
+      {"at": 1.52, "text": "Xin chào, chào mừng bạn tham gia bài thi nói HSK 4."},
+      {"at": 8.60, "text": "Xin chào, chào mừng bạn tham gia bài thi nói HSK 4."},
+      {"at": 14.60, "text": "Xin chào, chào mừng bạn tham gia bài thi nói HSK 4."},
+      {"at": 20.44, "text": "Bài thi nói HSK 4 gồm ba phần, tổng cộng năm câu."},
+      {"at": 27.70, "text": "Chú ý, bài thi nói bắt đầu ngay bây giờ."}
+    ],
+    "part1_intro": [
+      {"at": 0.78, "text": "Bây giờ bắt đầu Câu 1 và Câu 2."},
+      {"at": 5.88, "text": "Ở mỗi câu, bạn sẽ nghe một đoạn nói; hãy nhắc lại đoạn đó sau tiếng “滴”."},
+      {"at": 13.84, "text": "Bây giờ bắt đầu Câu 1."}
+    ],
+    "part2_intro": [
+      {"at": 0.66, "text": "Bây giờ bắt đầu chuẩn bị Câu 3."},
+      {"at": 6.00, "text": "Bạn sẽ thấy ba bức tranh; hãy dựa vào tranh để nói một đoạn và có thể ghi dàn ý."},
+      {"at": 17.74, "text": "Thời gian chuẩn bị là ba phút."}
+    ],
+    "part2_answer": [
+      {"at": 0.70, "text": "Thời gian chuẩn bị đã hết."},
+      {"at": 3.34, "text": "Bây giờ bắt đầu trả lời Câu 3."}
+    ],
+    "part3_intro": [
+      {"at": 0.76, "text": "Câu 3 đã kết thúc."},
+      {"at": 4.38, "text": "Bây giờ bắt đầu chuẩn bị Câu 4 và Câu 5."},
+      {"at": 8.88, "text": "Bạn có thể ghi dàn ý; thời gian chuẩn bị là bảy phút."}
+    ],
+    "prep2": [{"at": 0, "text": "Quan sát ba bức tranh và ghi dàn ý cho Câu 3. Đồng hồ đang đếm ngược ba phút."}],
+    "prep3": [{"at": 0, "text": "Đọc Câu 4 và Câu 5, ghi dàn ý. Đồng hồ đang đếm ngược bảy phút."}],
+    "q4_answer": [{"at": 0, "text": "Hãy nghe Câu 4; micro sẽ tự bật sau hiệu lệnh."}],
+    "q5_answer": [{"at": 0, "text": "Hãy nghe Câu 5; micro sẽ tự bật sau hiệu lệnh."}],
+    "answer": [{"at": 0, "text": "Micro đang ghi âm. Hãy theo dõi thời gian còn lại ở phía trên."}],
+    "outro": [{"at": 0, "text": "Đã hoàn thành phần trả lời; bài sẽ được nộp tự động."}]
+  },
   "intro_audio": "/assets/audio/intro.m4a",
   "intro_audio_label": "Nghe lời chào & giới thiệu chung kỳ thi (HSK 4)",
   "outro_audio": "/assets/audio/outro.m4a",
@@ -14,7 +50,7 @@
       "part_number": 1,
       "title": "第一部分 · Phần 1",
       "subtitle": "第1–2题：听后复述 (Nghe và nhắc lại)",
-      "instruction_vi": "Mỗi câu bạn sẽ nghe một đoạn tiếng Trung ngắn. Sau tiếng \"嘀\" (tít), hãy bật ghi âm và nhắc lại đầy đủ, chính xác nội dung vừa nghe.",
+      "instruction_vi": "Mỗi câu bạn sẽ nghe một đoạn tiếng Trung ngắn. Sau tiếng \"嘀\" (tít), micro tự bật; hãy nhắc lại đầy đủ nội dung vừa nghe trong 40 giây.",
       "intro_audio": "/assets/audio/part1_intro.m4a",
       "intro_audio_label": "Nghe hướng dẫn Phần 1 (Câu 1–2)",
       "prep_seconds": 0,
@@ -57,7 +93,7 @@
       "part_number": 2,
       "title": "第二部分 · Phần 2",
       "subtitle": "第3题：看图说话 (Nhìn tranh nói)",
-      "instruction_vi": "Quan sát 3 bức tranh (1, 2, 3) dưới đây. Bạn có 3 phút chuẩn bị dàn ý (có thể gõ nháp vào khung ghi chú), sau đó ghi âm nói một đoạn văn hoàn chỉnh trong 2 phút.",
+      "instruction_vi": "Quan sát 3 bức tranh (1, 2, 3) dưới đây. Bạn có 3 phút chuẩn bị dàn ý (có thể gõ nháp), sau đó micro tự bật để bạn nói trong 2 phút.",
       "intro_audio": "/assets/audio/part2_prep.m4a",
       "intro_audio_label": "Nghe hướng dẫn chuẩn bị Phần 2 (3 phút chuẩn bị)",
       "prep_seconds": 180,
@@ -90,7 +126,7 @@
       "part_number": 3,
       "title": "第三部分 · Phần 3",
       "subtitle": "第4–5题：回答问题 (Trả lời câu hỏi)",
-      "instruction_vi": "Đọc trước Câu 4 và Câu 5. Bạn có 7 phút chuẩn bị dàn ý cho cả hai câu, sau đó ghi âm trả lời lần lượt từng câu (mỗi câu 2 phút).",
+      "instruction_vi": "Đọc trước Câu 4 và Câu 5. Bạn có 7 phút chuẩn bị dàn ý cho cả hai câu, sau đó micro tự bật để trả lời lần lượt từng câu (mỗi câu 2 phút).",
       "intro_audio": "/assets/audio/part3_prep.m4a",
       "intro_audio_label": "Nghe hướng dẫn chuẩn bị Phần 3 (7 phút chuẩn bị)",
       "prep_seconds": 420,

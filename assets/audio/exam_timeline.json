@@ -1,0 +1,121 @@
+[
+  {
+    "end" : 32.29997732426304,
+    "kind" : "intro",
+    "part" : 0,
+    "question" : 0,
+    "start" : 0
+  },
+  {
+    "end" : 48.999977324263035,
+    "kind" : "part_intro",
+    "part" : 1,
+    "question" : 0,
+    "start" : 32.29997732426304
+  },
+  {
+    "end" : 62.999977324263035,
+    "kind" : "question_audio",
+    "part" : 1,
+    "question" : 1,
+    "start" : 48.999977324263035
+  },
+  {
+    "end" : 102.99997732426304,
+    "kind" : "answer",
+    "part" : 1,
+    "question" : 1,
+    "start" : 62.999977324263035
+  },
+  {
+    "end" : 126.99997732426304,
+    "kind" : "question_audio",
+    "part" : 1,
+    "question" : 2,
+    "start" : 102.99997732426304
+  },
+  {
+    "end" : 166.99997732426303,
+    "kind" : "answer",
+    "part" : 1,
+    "question" : 2,
+    "start" : 126.99997732426304
+  },
+  {
+    "end" : 187.69995464852607,
+    "kind" : "part_intro",
+    "part" : 2,
+    "question" : 0,
+    "start" : 166.99997732426303
+  },
+  {
+    "end" : 367.6999546485261,
+    "kind" : "prep",
+    "part" : 2,
+    "question" : 0,
+    "start" : 187.69995464852607
+  },
+  {
+    "end" : 374.49995464852606,
+    "kind" : "question_audio",
+    "part" : 2,
+    "question" : 3,
+    "start" : 367.6999546485261
+  },
+  {
+    "end" : 494.49995464852606,
+    "kind" : "answer",
+    "part" : 2,
+    "question" : 3,
+    "start" : 374.49995464852606
+  },
+  {
+    "end" : 509.6999546485261,
+    "kind" : "part_intro",
+    "part" : 3,
+    "question" : 0,
+    "start" : 494.49995464852606
+  },
+  {
+    "end" : 929.69995464852605,
+    "kind" : "prep",
+    "part" : 3,
+    "question" : 0,
+    "start" : 509.6999546485261
+  },
+  {
+    "end" : 936.39995464852609,
+    "kind" : "question_audio",
+    "part" : 3,
+    "question" : 4,
+    "start" : 929.69995464852605
+  },
+  {
+    "end" : 1056.3999546485261,
+    "kind" : "answer",
+    "part" : 3,
+    "question" : 4,
+    "start" : 936.39995464852609
+  },
+  {
+    "end" : 1062.8999546485261,
+    "kind" : "question_audio",
+    "part" : 3,
+    "question" : 5,
+    "start" : 1056.3999546485261
+  },
+  {
+    "end" : 1182.8999546485261,
+    "kind" : "answer",
+    "part" : 3,
+    "question" : 5,
+    "start" : 1062.8999546485261
+  },
+  {
+    "end" : 1188.3999546485261,
+    "kind" : "outro",
+    "part" : 0,
+    "question" : 0,
+    "start" : 1182.8999546485261
+  }
+]

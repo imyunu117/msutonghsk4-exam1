@@ -1,23 +1,23 @@
 (() => {
   const state = {
     exam: null,
+    timeline: null,
+    activeCueIdx: -1,
+    changingCue: false,
     studentName: "",
     studentClass: "",
     studentNote: "",
     currentPartIdx: 0,
-    startedAtMs: null,
     totalSeconds: 0,
-    totalTimerInterval: null,
+    cueInterval: null,
 
     // Prep / Answer countdown timer in HUD
-    stageTimerInterval: null,
     stageSecondsLeft: 0,
     stageLabel: "Sẵn sàng",
     stageRunning: false,
 
-    // Per-part prep timers & notes
+    // Per-part notes
     partNotes: {},
-    partPrepLeft: {},
     playCounts: {},
 
     // Recordings per questionId: { blob, url, mime, seconds }
@@ -71,19 +71,15 @@
       const res = await fetch("/api/exam");
       if (!res.ok) throw new Error("Không tải được đề thi");
       state.exam = await res.json();
+      const timelineRes = await fetch(state.exam.continuous_timeline);
+      if (!timelineRes.ok) throw new Error("Không tải được mốc thời gian file nghe");
+      state.timeline = await timelineRes.json();
+      $("#exam-audio").src = state.exam.continuous_audio;
       $("#exam-title").textContent = state.exam.title;
       $("#exam-subtitle").textContent = state.exam.subtitle;
-      if (state.exam.intro_audio) {
-        $("#intro-audio").src = state.exam.intro_audio;
-      }
       if (state.exam.outro_audio) {
         $("#outro-audio").src = state.exam.outro_audio;
       }
-      state.exam.parts.forEach((p) => {
-        if (p.prep_seconds > 0) {
-          state.partPrepLeft[p.id] = p.prep_seconds;
-        }
-      });
     } catch (err) {
       $("#login-error").textContent = "Lỗi kết nối máy chủ: " + err.message;
       $("#login-error").classList.remove("hidden");
@@ -164,7 +160,7 @@
   });
 
   // Đăng nhập thông tin & Bắt đầu làm bài
-  $("#login-form").addEventListener("submit", (e) => {
+  $("#login-form").addEventListener("submit", async (e) => {
     e.preventDefault();
     const name = $("#student-name").value.trim();
     const sclass = $("#student-class").value.trim();
@@ -176,8 +172,17 @@
       errEl.classList.remove("hidden");
       return;
     }
-    if (!state.exam) {
+    if (!state.exam || !state.timeline) {
       errEl.textContent = "Đề thi chưa sẵn sàng, vui lòng tải lại trang.";
+      errEl.classList.remove("hidden");
+      return;
+    }
+
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      stream.getTracks().forEach((track) => track.stop());
+    } catch (err) {
+      errEl.textContent = "Cần cấp quyền micro trước khi bắt đầu: " + err.message;
       errEl.classList.remove("hidden");
       return;
     }
@@ -186,43 +191,100 @@
     state.studentName = name;
     state.studentClass = sclass;
     state.studentNote = note;
-    state.startedAtMs = Date.now();
-
     $("#hud-student-info").textContent = `${name} · Lớp ${sclass}`;
     $("#screen-login").classList.add("hidden");
     $("#screen-exam").classList.remove("hidden");
+    $("#screen-exam").classList.add("auto-flow");
 
-    startTotalTimer();
     renderExamPart(0);
+    syncTimeline();
+    state.cueInterval = setInterval(syncTimeline, 100);
+    $("#exam-audio").play().catch(showResumeButton);
   });
 
-  function startTotalTimer() {
-    clearInterval(state.totalTimerInterval);
-    state.totalTimerInterval = setInterval(() => {
-      state.totalSeconds = Math.floor((Date.now() - state.startedAtMs) / 1000);
-      $("#total-timer").textContent = formatTime(state.totalSeconds);
-    }, 500);
+  $("#exam-audio").addEventListener("timeupdate", syncTimeline);
+  $("#exam-audio").addEventListener("ended", async () => {
+    clearInterval(state.cueInterval);
+    state.totalSeconds = Math.round($("#exam-audio").duration);
+    $("#total-timer").textContent = formatTime(state.totalSeconds);
+    await stopRecording();
+    openSubmitModal();
+    $("#btn-confirm-submit").click();
+  });
+  $("#btn-resume-audio").addEventListener("click", () => {
+    $("#btn-resume-audio").classList.add("hidden");
+    if (state.timeline[state.activeCueIdx]?.kind === "answer" && !state.activeRecorder) {
+      state.activeCueIdx = -1;
+      syncTimeline();
+    } else {
+      $("#exam-audio").play().catch(showResumeButton);
+    }
+  });
+
+  function showResumeButton() {
+    $("#btn-resume-audio").classList.remove("hidden");
   }
 
-  function setStageCountdown(label, seconds, autoStart = false, onDone = null) {
-    clearInterval(state.stageTimerInterval);
-    state.stageLabel = label;
-    state.stageSecondsLeft = seconds;
-    state.stageRunning = autoStart;
-    updateStageTimerUI();
+  async function syncTimeline() {
+    if (state.changingCue || !state.timeline) return;
+    const audio = $("#exam-audio");
+    state.totalSeconds = Math.floor(audio.currentTime);
+    $("#total-timer").textContent = formatTime(state.totalSeconds);
+    const idx = state.timeline.findIndex((cue) => audio.currentTime >= cue.start && audio.currentTime < cue.end);
+    if (idx < 0) return;
+    const cue = state.timeline[idx];
 
-    if (autoStart) {
-      state.stageTimerInterval = setInterval(() => {
-        if (state.stageSecondsLeft > 0) {
-          state.stageSecondsLeft--;
-          updateStageTimerUI();
+    if (idx !== state.activeCueIdx) {
+      state.changingCue = true;
+      const previous = state.timeline[state.activeCueIdx];
+      if (previous?.kind === "answer") {
+        audio.pause();
+        await stopRecording();
+      }
+      state.activeCueIdx = idx;
+      if (audio.currentTime - cue.start > 0.05) audio.currentTime = cue.start;
+      if (cue.part && state.currentPartIdx !== cue.part - 1) renderExamPart(cue.part - 1);
+      if (cue.kind === "question_audio") {
+        const qid = `q${cue.question}`;
+        state.playCounts[qid] = (state.playCounts[qid] || 0) + 1;
+      }
+      if (cue.kind === "answer") {
+        audio.pause();
+        const q = state.exam.parts[cue.part - 1].questions.find((item) => item.number === cue.question);
+        if (await startRecording(q)) {
+          audio.play().catch(showResumeButton);
         } else {
-          clearInterval(state.stageTimerInterval);
-          state.stageRunning = false;
-          if (onDone) onDone();
+          showResumeButton();
         }
-      }, 1000);
+      } else if (previous?.kind === "answer") {
+        audio.play().catch(showResumeButton);
+      }
+      const label = cue.kind === "intro" ? "Lời giới thiệu"
+        : cue.kind === "part_intro" ? `Hướng dẫn Phần ${cue.part}`
+        : cue.kind === "prep" ? `Chuẩn bị Phần ${cue.part}`
+        : cue.kind === "question_audio" ? `Nghe Câu ${cue.question}`
+        : cue.kind === "answer" ? `Đang trả lời Câu ${cue.question}` : "Lời kết";
+      state.stageLabel = label;
+      $("#audio-stage-title").textContent = `🔊 ${label}`;
+      document.querySelectorAll(".question-card").forEach((card) => {
+        card.classList.toggle("active-question", cue.question > 0 && card.id === `question-card-q${cue.question}`);
+      });
+      state.changingCue = false;
     }
+    state.stageSecondsLeft = Math.max(0, Math.ceil(cue.end - audio.currentTime));
+    state.stageRunning = cue.kind === "prep" || cue.kind === "answer";
+    updateStageTimerUI();
+    const explanationKey = cue.kind === "intro" ? "intro"
+      : cue.kind === "part_intro" ? `part${cue.part}_intro`
+      : cue.kind === "prep" ? `prep${cue.part}`
+      : cue.kind === "answer" ? "answer"
+      : cue.kind === "question_audio" && cue.question === 3 ? "part2_answer"
+      : cue.kind === "question_audio" && cue.question >= 4 ? `q${cue.question}_answer`
+      : cue.kind === "outro" ? "outro" : "";
+    const lines = state.exam.explanations_vi[explanationKey] || [];
+    const spokenSeconds = audio.currentTime - cue.start;
+    const line = [...lines].reverse().find((item) => spokenSeconds >= item.at) || lines[0];
+    $("#audio-explanation").textContent = line?.text || "";
   }
 
   function updateStageTimerUI() {
@@ -250,46 +312,29 @@
       btn.type = "button";
       btn.className = `part-tab ${idx === state.currentPartIdx ? "active" : ""} ${allDone ? "done" : ""}`;
       btn.innerHTML = `<span class="dot"></span> Phần ${part.part_number}`;
-      btn.addEventListener("click", () => switchPart(idx));
+      btn.disabled = true;
       partTabs.appendChild(btn);
     });
 
     // Render question pills
     const qPills = $("#question-pills");
     qPills.innerHTML = "";
-    state.exam.parts.forEach((part, pIdx) => {
+    state.exam.parts.forEach((part) => {
       part.questions.forEach((q) => {
         const isDone = Boolean(state.recordings[q.id]);
         const pill = document.createElement("button");
         pill.type = "button";
-        pill.className = `part-tab ${pIdx === state.currentPartIdx ? "" : ""} ${isDone ? "done" : ""}`;
+        pill.className = `part-tab ${isDone ? "done" : ""}`;
         pill.style.padding = "5px 10px";
         pill.style.fontSize = "12.5px";
         pill.innerHTML = `<span class="dot"></span> Câu ${q.number}${isDone ? " ✓" : ""}`;
-        pill.addEventListener("click", () => {
-          if (state.currentPartIdx !== pIdx) {
-            switchPart(pIdx, q.id);
-          } else {
-            const el = document.getElementById(`question-card-${q.id}`);
-            if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
-          }
-        });
+        pill.disabled = true;
         qPills.appendChild(pill);
       });
     });
   }
 
-  function switchPart(idx, scrollToQid = null) {
-    if (state.activeRecorder && state.activeRecorder.state === "recording") {
-      alert("Bạn đang ghi âm dở! Vui lòng bấm 'Dừng ghi âm' trước khi chuyển phần.");
-      return;
-    }
-    pauseAllAudio();
-    renderExamPart(idx, scrollToQid);
-    window.scrollTo({ top: 0, behavior: "smooth" });
-  }
-
-  function renderExamPart(partIdx, scrollToQid = null) {
+  function renderExamPart(partIdx) {
     state.currentPartIdx = partIdx;
     const part = state.exam.parts[partIdx];
     const container = $("#part-container");
@@ -301,17 +346,10 @@
 
     let prepBlockHtml = "";
     if (part.prep_seconds > 0) {
-      const left = state.partPrepLeft[part.id] ?? part.prep_seconds;
       prepBlockHtml = `
-        <div class="alert alert-warn" style="display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap;">
-          <div>
-            <strong>⏳ Thời gian chuẩn bị Phần ${part.part_number}:</strong>
-            <span>Tối đa ${Math.round(part.prep_seconds / 60)} phút (${formatTime(left)} còn lại)</span>
-          </div>
-          <div style="display:flex; gap:8px; align-items:center;">
-            <button type="button" id="btn-start-prep" class="btn btn-sm btn-primary">▶ Bắt đầu tính giờ chuẩn bị</button>
-            <button type="button" id="btn-reset-prep" class="btn btn-sm">↺ Đặt lại</button>
-          </div>
+        <div class="alert alert-warn">
+          <strong>⏳ Thời gian chuẩn bị Phần ${part.part_number}:</strong>
+          <span>${Math.round(part.prep_seconds / 60)} phút. Đồng hồ tự chạy sau lời hướng dẫn.</span>
         </div>
       `;
     }
@@ -336,53 +374,18 @@
         </div>
       </div>
 
-      <div class="audio-panel">
-        <div class="audio-panel-head">
-          <strong>🔊 ${part.intro_audio_label}</strong>
-          <span class="muted">File hướng dẫn phần ${part.part_number}</span>
-        </div>
-        <audio id="part-intro-audio" controls preload="metadata" src="${part.intro_audio}"></audio>
-      </div>
-
       ${prepBlockHtml}
       ${notesHtml}
     `;
 
     container.appendChild(partCard);
 
-    // Gắn sự kiện cho nháp và đồng hồ chuẩn bị
+    // Gắn sự kiện cho nháp
     if (part.allow_notes) {
       const ta = document.getElementById(`part-notes-${part.id}`);
       ta.addEventListener("input", () => {
         state.partNotes[part.id] = ta.value;
       });
-    }
-
-    if (part.prep_seconds > 0) {
-      const left = state.partPrepLeft[part.id] ?? part.prep_seconds;
-      setStageCountdown(`Chuẩn bị Phần ${part.part_number}`, left, false);
-
-      $("#btn-start-prep").addEventListener("click", () => {
-        const curLeft = state.partPrepLeft[part.id] ?? part.prep_seconds;
-        setStageCountdown(`Chuẩn bị Phần ${part.part_number}`, curLeft, true, () => {
-          alert(`Đã hết thời gian chuẩn bị cho Phần ${part.part_number}! Mời bạn nghe hiệu lệnh và bắt đầu ghi âm trả lời.`);
-        });
-        // Sync back into partPrepLeft every second
-        const syncId = setInterval(() => {
-          if (!state.stageRunning || state.currentPartIdx !== partIdx) {
-            clearInterval(syncId);
-            return;
-          }
-          state.partPrepLeft[part.id] = state.stageSecondsLeft;
-        }, 500);
-      });
-
-      $("#btn-reset-prep").addEventListener("click", () => {
-        state.partPrepLeft[part.id] = part.prep_seconds;
-        setStageCountdown(`Chuẩn bị Phần ${part.part_number}`, part.prep_seconds, false);
-      });
-    } else {
-      setStageCountdown("Trả lời Phần 1", part.questions[0].answer_seconds, false);
     }
 
     // Render từng câu trong Phần
@@ -396,18 +399,7 @@
       aud.addEventListener("play", () => pauseAllAudio(aud));
     });
 
-    // Nút điều hướng Phần trước / sau
-    $("#btn-prev-part").disabled = partIdx === 0;
-    const isLast = partIdx === state.exam.parts.length - 1;
-    $("#btn-next-part").classList.toggle("hidden", isLast);
-    $("#btn-submit-bottom").classList.toggle("hidden", !isLast);
-
     updateProgressHUD();
-
-    if (scrollToQid) {
-      const target = document.getElementById(`question-card-${scrollToQid}`);
-      if (target) setTimeout(() => target.scrollIntoView({ behavior: "smooth", block: "start" }), 60);
-    }
   }
 
   function buildQuestionCard(q) {
@@ -415,7 +407,6 @@
     card.className = "question-card";
     card.id = `question-card-${q.id}`;
 
-    const playCnt = state.playCounts[q.id] || 0;
     const rec = state.recordings[q.id];
 
     let imagesHtml = "";
@@ -440,7 +431,7 @@
       <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap;">
         <div>
           <span class="q-badge">${q.title}</span>
-          <span class="muted" style="margin-left:8px;">Thời gian trả lời gợi ý: <strong>${formatTime(q.answer_seconds)}</strong></span>
+          <span class="muted" style="margin-left:8px;">Thời gian trả lời: <strong>${formatTime(q.answer_seconds)}</strong></span>
         </div>
         <span class="badge ${rec ? "badge-done" : "badge-pending"}" id="q-status-${q.id}">
           ${rec ? `✓ Đã ghi âm (${formatTime(rec.seconds)})` : "Chưa ghi âm"}
@@ -448,17 +439,8 @@
       </div>
 
       <div class="prompt-zh-box zh">${escapeHtml(q.prompt_zh)}</div>
-      <p class="muted" style="margin:6px 0 10px;">${escapeHtml(q.prompt_vi)}</p>
 
       ${imagesHtml}
-
-      <div class="audio-panel">
-        <div class="audio-panel-head">
-          <strong>🎧 ${escapeHtml(q.audio_label || "File nghe đề bài")}</strong>
-          <span class="muted" id="play-count-${q.id}">Đã nghe: ${playCnt} lần</span>
-        </div>
-        <audio id="q-audio-${q.id}" controls preload="metadata" src="${q.audio}"></audio>
-      </div>
 
       <div class="recorder-box ${rec ? "recorded" : ""}" id="rec-box-${q.id}">
         <div class="rec-controls">
@@ -493,20 +475,6 @@
       });
     });
 
-    // Đếm số lần nghe đề
-    const qAudio = card.querySelector(`#q-audio-${q.id}`);
-    let countedThisPlay = false;
-    qAudio.addEventListener("play", () => {
-      if (!countedThisPlay) {
-        countedThisPlay = true;
-        state.playCounts[q.id] = (state.playCounts[q.id] || 0) + 1;
-        card.querySelector(`#play-count-${q.id}`).textContent = `Đã nghe: ${state.playCounts[q.id]} lần`;
-      }
-    });
-    qAudio.addEventListener("ended", () => {
-      countedThisPlay = false;
-    });
-
     // Ghi âm
     card.querySelector(`#btn-rec-start-${q.id}`).addEventListener("click", () => startRecording(q));
     card.querySelector(`#btn-rec-stop-${q.id}`).addEventListener("click", () => stopRecording());
@@ -516,12 +484,11 @@
 
   async function startRecording(q) {
     if (state.activeRecorder && state.activeRecorder.state === "recording") {
-      alert("Vui lòng dừng bản ghi âm hiện tại trước khi ghi câu khác.");
-      return;
+      return false;
     }
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
       alert("Trình duyệt không hỗ trợ ghi âm micro.");
-      return;
+      return false;
     }
 
     pauseAllAudio();
@@ -576,12 +543,10 @@
       document.getElementById(`rec-meter-wrap-${q.id}`).classList.remove("hidden");
       document.getElementById(`rec-time-${q.id}`).textContent = "00:00";
 
-      // Bật đồng hồ đếm ngược trên HUD cho câu đang nói
-      setStageCountdown(`Đang trả lời Câu ${q.number}`, q.answer_seconds, true);
-
+      const startedAtMs = Date.now();
       clearInterval(state.activeRecTimer);
       state.activeRecTimer = setInterval(() => {
-        state.activeRecSeconds++;
+        state.activeRecSeconds = Math.floor((Date.now() - startedAtMs) / 1000);
         const timeEl = document.getElementById(`rec-time-${q.id}`);
         if (timeEl) timeEl.textContent = formatTime(state.activeRecSeconds);
       }, 1000);
@@ -598,7 +563,7 @@
           blob,
           url,
           mime: usedMime,
-          seconds: Math.max(1, state.activeRecSeconds),
+          seconds: Math.max(1, Math.ceil((Date.now() - startedAtMs) / 1000)),
         };
 
         // Cập nhật UI câu vừa ghi
@@ -620,22 +585,27 @@
           badge.className = "badge badge-done";
           badge.textContent = `✓ Đã ghi âm (${formatTime(state.recordings[q.id].seconds)})`;
         }
-        clearInterval(state.stageTimerInterval);
-        state.stageRunning = false;
         updateProgressHUD();
       };
 
       recorder.start(250);
+      return true;
     } catch (err) {
       cleanupRecordingMedia();
       alert("Không thể ghi âm: " + err.message);
+      return false;
     }
   }
 
   function stopRecording() {
     if (state.activeRecorder && state.activeRecorder.state === "recording") {
-      state.activeRecorder.stop();
+      const recorder = state.activeRecorder;
+      return new Promise((resolve) => {
+        recorder.addEventListener("stop", resolve, { once: true });
+        recorder.stop();
+      });
     }
+    return Promise.resolve();
   }
 
   function cleanupRecordingMedia() {
@@ -652,14 +622,6 @@
     state.activeRecorder = null;
     state.activeRecQid = null;
   }
-
-  // Nút chuyển phần
-  $("#btn-prev-part").addEventListener("click", () => {
-    if (state.currentPartIdx > 0) switchPart(state.currentPartIdx - 1);
-  });
-  $("#btn-next-part").addEventListener("click", () => {
-    if (state.currentPartIdx < state.exam.parts.length - 1) switchPart(state.currentPartIdx + 1);
-  });
 
   // Mở modal nộp bài
   function openSubmitModal() {
@@ -699,8 +661,6 @@
     $("#submit-modal").classList.add("open");
   }
 
-  $("#btn-submit-top").addEventListener("click", openSubmitModal);
-  $("#btn-submit-bottom").addEventListener("click", openSubmitModal);
   $("#btn-cancel-submit").addEventListener("click", () => $("#submit-modal").classList.remove("open"));
 
   // Xác nhận tải audio & nộp bài
@@ -780,9 +740,6 @@
       const result = await subRes.json();
       progBar.style.width = "100%";
 
-      clearInterval(state.totalTimerInterval);
-      clearInterval(state.stageTimerInterval);
-
       $("#submit-modal").classList.remove("open");
       $("#screen-exam").classList.add("hidden");
       $("#screen-done").classList.remove("hidden");
@@ -794,9 +751,6 @@
       $("#done-duration").textContent = formatTime(state.totalSeconds);
       $("#done-results-link").href = `/results?code=${encodeURIComponent(result.code)}`;
 
-      // Phát nhẹ file kết thúc nếu trình duyệt cho phép
-      const outro = $("#outro-audio");
-      outro.play().catch(() => {});
     } catch (err) {
       errEl.textContent = "Nộp bài thất bại: " + err.message;
       errEl.classList.remove("hidden");

@@ -493,6 +493,16 @@ textarea {
   background: #fff;
 }
 
+#screen-exam.auto-flow [id^="btn-rec-"],
+#screen-exam.auto-flow [id^="rec-playback-wrap-"] {
+  display: none !important;
+}
+
+.question-card.active-question {
+  border-color: var(--primary);
+  box-shadow: 0 0 0 2px var(--primary-soft);
+}
+
 .q-badge {
   display: inline-flex;
   align-items: center;
