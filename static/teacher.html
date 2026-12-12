@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Giáo viên chấm bài · Khẩu ngữ tiếng Trung</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="brand-badge zh">师</div>
+        <div>
+          <div class="brand-title">Cổng Giáo Viên · Chấm Bài Khẩu Ngữ</div>
+          <div class="brand-sub">Nghe bài ghi âm, chấm điểm từng câu và trả kết quả cho học viên</div>
+        </div>
+      </div>
+      <nav class="nav-links">
+        <a href="/" class="nav-link">Trang làm bài (HV)</a>
+        <a href="/results" class="nav-link">Tra cứu kết quả</a>
+        <a href="/teacher" class="nav-link active">Giáo viên chấm bài</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container" style="max-width:1240px;">
+    <!-- Màn hình đăng nhập giáo viên -->
+    <section id="teacher-auth" class="card" style="max-width:480px; margin:32px auto;">
+      <h1 class="h1">Đăng nhập Giáo viên</h1>
+      <p class="muted">Nhập mã PIN giáo viên để xem danh sách bài làm, nghe file ghi âm và chấm điểm.</p>
+      <form id="teacher-login-form" style="margin-top:14px;">
+        <div class="field">
+          <label for="teacher-pin">Mã PIN giáo viên</label>
+          <input id="teacher-pin" class="input" type="password" placeholder="Mặc định: 123456" required />
+        </div>
+        <div class="muted" style="font-size:12.5px; margin-top:6px;">Mã PIN mặc định khi chạy cục bộ là <code>123456</code> (có thể đổi bằng biến môi trường <code>TEACHER_PIN</code>).</div>
+        <div id="teacher-auth-error" class="alert alert-error hidden"></div>
+        <div style="margin-top:16px; display:flex; justify-content:flex-end;">
+          <button type="submit" class="btn btn-primary">Mở bảng chấm bài →</button>
+        </div>
+      </form>
+    </section>
+
+    <!-- Dashboard giáo viên -->
+    <section id="teacher-dashboard" class="hidden">
+      <!-- Thống kê -->
+      <div class="stats-grid">
+        <div class="stat-card">
+          <div class="muted">Tổng số bài nộp</div>
+          <div class="stat-value" id="stat-total">0</div>
+        </div>
+        <div class="stat-card">
+          <div class="muted">Chờ chấm</div>
+          <div class="stat-value" id="stat-pending" style="color:var(--amber);">0</div>
+        </div>
+        <div class="stat-card">
+          <div class="muted">Đã trả kết quả</div>
+          <div class="stat-value" id="stat-graded" style="color:var(--jade);">0</div>
+        </div>
+        <div class="stat-card">
+          <div class="muted">Điểm trung bình</div>
+          <div class="stat-value" id="stat-avg" style="color:var(--primary);">-</div>
+        </div>
+      </div>
+
+      <!-- Bộ lọc -->
+      <div class="card" style="padding:16px 20px;">
+        <div style="display:flex; gap:12px; align-items:end; flex-wrap:wrap;">
+          <div class="field" style="flex:1; min-width:190px;">
+            <label for="filter-q">Tìm học viên / Mã bài</label>
+            <input id="filter-q" class="input" type="text" placeholder="Nhập tên hoặc KN-..." />
+          </div>
+          <div class="field" style="width:170px;">
+            <label for="filter-class">Lớp</label>
+            <select id="filter-class">
+              <option value="">Tất cả các lớp</option>
+            </select>
+          </div>
+          <div class="field" style="width:170px;">
+            <label for="filter-status">Trạng thái</label>
+            <select id="filter-status">
+              <option value="">Tất cả</option>
+              <option value="submitted">Chờ chấm</option>
+              <option value="graded">Đã trả kết quả</option>
+            </select>
+          </div>
+          <button type="button" id="btn-refresh" class="btn">↻ Làm mới</button>
+          <button type="button" id="btn-export-csv" class="btn btn-jade">⬇ Xuất bảng điểm CSV</button>
+          <button type="button" id="btn-teacher-logout" class="btn">Đăng xuất</button>
+        </div>
+      </div>
+
+      <!-- 2 cột: Danh sách bài | Chi tiết chấm bài -->
+      <div class="teacher-split">
+        <div class="card" style="padding:16px;">
+          <h2 class="h3" style="margin-bottom:12px;">Danh sách bài nộp</h2>
+          <div id="submissions-list"></div>
+        </div>
+
+        <div id="grading-pane">
+          <div class="card">
+            <p class="muted" style="margin:0;">← Chọn một bài nộp ở danh sách bên trái để nghe ghi âm và chấm điểm.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script src="/static/teacher.js"></script>
+</body>
+</html>

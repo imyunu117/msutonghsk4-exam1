@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tra cứu kết quả · Thi Khẩu ngữ tiếng Trung</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="brand-badge zh">口</div>
+        <div>
+          <div class="brand-title">Phòng Thi Khẩu Ngữ Tiếng Trung</div>
+          <div class="brand-sub">Tra cứu điểm số & Nhận xét của giáo viên</div>
+        </div>
+      </div>
+      <nav class="nav-links">
+        <a href="/" class="nav-link">Làm bài thi</a>
+        <a href="/results" class="nav-link active">Tra cứu kết quả</a>
+        <a href="/teacher" class="nav-link">Giáo viên chấm bài</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container">
+    <div class="card">
+      <h1 class="h1">Tra cứu kết quả bài thi</h1>
+      <p class="muted">Nhập <strong>Mã bài nộp</strong> (ví dụ <code>KN-1234</code>) hoặc nhập <strong>Họ tên + Lớp</strong> của bạn để xem trạng thái và kết quả chấm bài.</p>
+
+      <form id="lookup-form" style="margin-top:14px;">
+        <div class="form-grid">
+          <div class="field">
+            <label for="q-code">Mã bài nộp</label>
+            <input id="q-code" class="input" type="text" placeholder="Ví dụ: KN-1234" />
+          </div>
+          <div class="field">
+            <label for="q-name">Hoặc Họ và tên</label>
+            <input id="q-name" class="input" type="text" placeholder="Ví dụ: Nguyễn Minh Anh" />
+          </div>
+          <div class="field">
+            <label for="q-class">Lớp</label>
+            <input id="q-class" class="input" type="text" placeholder="Ví dụ: TC-K12" />
+          </div>
+        </div>
+        <div style="margin-top:14px; display:flex; gap:10px;">
+          <button type="submit" class="btn btn-primary">🔍 Tra cứu bài làm</button>
+        </div>
+      </form>
+
+      <div id="lookup-error" class="alert alert-error hidden"></div>
+    </div>
+
+    <div id="results-container"></div>
+  </main>
+
+  <script>
+  (() => {
+    const $ = (s) => document.querySelector(s);
+    let examConfig = null;
+
+    function escapeHtml(str) {
+      return String(str || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function formatTime(sec) {
+      const s = Math.max(0, Math.floor(sec || 0));
+      return `${String(Math.floor(s / 60)).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`;
+    }
+
+    async function loadExam() {
+      const res = await fetch("/api/exam");
+      if (res.ok) examConfig = await res.json();
+    }
+
+    function getQuestionMeta(qid) {
+      if (!examConfig) return { title: qid, prompt_zh: "" };
+      for (const p of examConfig.parts) {
+        for (const q of p.questions) {
+          if (q.id === qid) return { ...q, partTitle: p.title, partSub: p.subtitle };
+        }
+      }
+      return { title: qid, prompt_zh: "" };
+    }
+
+    async function doLookup() {
+      const code = $("#q-code").value.trim();
+      const name = $("#q-name").value.trim();
+      const sclass = $("#q-class").value.trim();
+      const errEl = $("#lookup-error");
+      const container = $("#results-container");
+
+      errEl.classList.add("hidden");
+      container.innerHTML = "";
+
+      const params = new URLSearchParams();
+      if (code) params.set("code", code);
+      if (name) params.set("name", name);
+      if (sclass) params.set("class", sclass);
+
+      try {
+        if (!examConfig) await loadExam();
+        const res = await fetch("/api/results/lookup?" + params.toString());
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || "Tra cứu thất bại");
+
+        if (!data.submissions || data.submissions.length === 0) {
+          container.innerHTML = `<div class="card"><p class="muted" style="margin:0;">Không tìm thấy bài nộp nào phù hợp.</p></div>`;
+          return;
+        }
+
+        data.submissions.forEach((sub) => {
+          const isGraded = sub.status === "graded";
+          const card = document.createElement("div");
+          card.className = "card";
+
+          const answersHtml = sub.answers.map((ans) => {
+            const meta = getQuestionMeta(ans.question_id);
+            return `
+              <div class="question-card" style="margin-top:12px; padding:14px 16px;">
+                <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap;">
+                  <div>
+                    <span class="q-badge">${escapeHtml(meta.title)}</span>
+                    <span class="zh" style="margin-left:8px; font-weight:600;">${escapeHtml(meta.prompt_zh)}</span>
+                  </div>
+                  ${
+                    isGraded
+                      ? `<span class="badge badge-done">Điểm: ${ans.score ?? "-"} / ${ans.max_score}</span>`
+                      : `<span class="badge badge-pending">Đang chờ chấm</span>`
+                  }
+                </div>
+                ${
+                  ans.audio_url
+                    ? `<div style="margin-top:10px;">
+                        <div class="muted" style="font-size:12.5px; margin-bottom:4px;">Bản ghi âm của bạn (${formatTime(ans.recording_seconds)}):</div>
+                        <audio controls preload="metadata" src="${ans.audio_url}" style="width:100%; height:38px;"></audio>
+                       </div>`
+                    : `<div class="muted" style="margin-top:8px;">(Không có file ghi âm cho câu này)</div>`
+                }
+                ${
+                  isGraded && ans.teacher_comment
+                    ? `<div class="alert alert-info" style="margin:10px 0 0;"><strong>Nhận xét của giáo viên:</strong> ${escapeHtml(ans.teacher_comment)}</div>`
+                    : ""
+                }
+              </div>
+            `;
+          }).join("");
+
+          card.innerHTML = `
+            <div class="card-header">
+              <div>
+                <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+                  <span class="badge badge-red">${escapeHtml(sub.code)}</span>
+                  <h2 class="h2" style="margin:0;">${escapeHtml(sub.student_name)} · Lớp ${escapeHtml(sub.student_class)}</h2>
+                </div>
+                <div class="muted" style="margin-top:4px;">
+                  Nộp lúc: ${escapeHtml(sub.submitted_at)} · Thời gian làm bài: ${formatTime(sub.duration_seconds)}
+                </div>
+              </div>
+              <div style="text-align:right;">
+                ${
+                  isGraded
+                    ? `<div class="badge badge-done" style="font-size:15px; padding:8px 14px;">Tổng điểm: ${sub.total_score ?? 0} / ${sub.max_score}</div>`
+                    : `<div class="badge badge-pending" style="font-size:14px; padding:7px 14px;">⏳ Đã nộp · Chờ giáo viên chấm</div>`
+                }
+              </div>
+            </div>
+
+            ${
+              isGraded
+                ? `<div class="alert alert-success">
+                    <div><strong>Giáo viên chấm:</strong> ${escapeHtml(sub.graded_by || "Giáo viên")} · <strong>Trả kết quả lúc:</strong> ${escapeHtml(sub.graded_at || "")}</div>
+                    ${sub.overall_feedback ? `<div style="margin-top:6px;"><strong>Nhận xét chung:</strong> ${escapeHtml(sub.overall_feedback)}</div>` : ""}
+                   </div>`
+                : `<div class="alert alert-warn">Bài làm của bạn đã được hệ thống ghi nhận. Vui lòng quay lại sau khi giáo viên chấm và trả kết quả.</div>`
+            }
+
+            ${answersHtml}
+          `;
+          container.appendChild(card);
+        });
+      } catch (err) {
+        errEl.textContent = err.message;
+        errEl.classList.remove("hidden");
+      }
+    }
+
+    $("#lookup-form").addEventListener("submit", (e) => {
+      e.preventDefault();
+      doLookup();
+    });
+
+    // Tự động tra cứu nếu URL có ?code=
+    const urlParams = new URLSearchParams(location.search);
+    const initialCode = urlParams.get("code");
+    if (initialCode) {
+      $("#q-code").value = initialCode;
+      loadExam().then(doLookup);
+    } else {
+      loadExam();
+    }
+  })();
+  </script>
+</body>
+</html>

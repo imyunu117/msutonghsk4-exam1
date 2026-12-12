@@ -1,0 +1,11 @@
+# Dữ liệu runtime (CSDL & file ghi âm của học viên)
+data/
+*.db
+*.db-wal
+*.db-shm
+
+# Python & hệ thống
+__pycache__/
+*.pyc
+.DS_Store
+.env

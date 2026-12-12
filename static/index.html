@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Thi Khẩu ngữ tiếng Trung · Khóa Tích hợp Trung cấp</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="brand-badge zh">口</div>
+        <div>
+          <div class="brand-title">Phòng Thi Khẩu Ngữ Tiếng Trung</div>
+          <div class="brand-sub">Đề thi nói giữa khóa · Khóa Tích hợp Trung cấp</div>
+        </div>
+      </div>
+      <nav class="nav-links">
+        <a href="/" class="nav-link active">Làm bài thi</a>
+        <a href="/results" class="nav-link">Tra cứu kết quả</a>
+        <a href="/teacher" class="nav-link">Giáo viên chấm bài</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- MÀN HÌNH 1: ĐĂNG NHẬP THÔNG TIN HỌC VIÊN -->
+    <section id="screen-login">
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <span class="badge badge-red">ĐỀ THI NÓI GIỮA KHÓA</span>
+            <h1 class="h1" id="exam-title" style="margin-top:8px;">ĐỀ THI NÓI GIỮA KHÓA</h1>
+            <p class="muted" id="exam-subtitle">KHÓA TÍCH HỢP TRUNG CẤP · Chuẩn HSK 4 Khẩu ngữ</p>
+          </div>
+          <a href="/results" class="btn btn-sm">Đã nộp bài? Tra cứu kết quả →</a>
+        </div>
+
+        <div class="alert alert-info">
+          <strong>Cấu trúc bài thi (3 Phần · 5 Câu):</strong>
+          <ul style="margin:6px 0 0; padding-left:20px;">
+            <li><strong>Phần 1 (Câu 1 – 2 · <span class="zh">听后复述</span>):</strong> Nghe đoạn văn ngắn cho từng câu và nhắc lại sau tiếng "嘀" (40 giây/câu).</li>
+            <li><strong>Phần 2 (Câu 3 · <span class="zh">看图说话</span>):</strong> Xem 3 bức tranh, chuẩn bị tối đa 3 phút và nói thành đoạn văn (2 phút).</li>
+            <li><strong>Phần 3 (Câu 4 – 5 · <span class="zh">回答问题</span>):</strong> Đọc 2 câu hỏi, chuẩn bị tối đa 7 phút và ghi âm trả lời từng câu (2 phút/câu).</li>
+          </ul>
+        </div>
+
+        <form id="login-form" style="margin-top:18px;">
+          <div class="form-grid">
+            <div class="field">
+              <label for="student-name">Họ và tên học viên <span style="color:var(--danger)">*</span></label>
+              <input id="student-name" class="input" type="text" placeholder="Ví dụ: Nguyễn Minh Anh" required />
+            </div>
+            <div class="field">
+              <label for="student-class">Lớp <span style="color:var(--danger)">*</span></label>
+              <input id="student-class" class="input" type="text" placeholder="Ví dụ: TC-K12" required />
+            </div>
+            <div class="field">
+              <label for="student-note">Mã học viên / Ghi chú (tùy chọn)</label>
+              <input id="student-note" class="input" type="text" placeholder="Ví dụ: HV015" />
+            </div>
+          </div>
+
+          <!-- Kiểm tra Micro trước khi thi -->
+          <div class="audio-panel" style="margin-top:18px;">
+            <div class="audio-panel-head">
+              <div>
+                <strong>Kiểm tra Micro & Tai nghe trước khi thi</strong>
+                <div class="muted">Khuyến nghị thử ghi âm vài giây để chắc chắn trình duyệt đã cấp quyền Micro.</div>
+              </div>
+              <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                <button type="button" id="btn-mic-test" class="btn btn-sm">🎙️ Thử Micro (3 giây)</button>
+              </div>
+            </div>
+            <div style="display:flex; align-items:center; gap:12px; margin-top:8px;">
+              <span class="muted" id="mic-test-status">Chưa kiểm tra</span>
+              <div class="meter-wrap">
+                <div class="meter-bar" id="mic-test-meter"></div>
+              </div>
+            </div>
+            <audio id="mic-test-playback" controls class="hidden" style="margin-top:10px;"></audio>
+          </div>
+
+          <div id="login-error" class="alert alert-error hidden"></div>
+
+          <div style="display:flex; justify-content:flex-end; gap:12px; margin-top:20px;">
+            <button type="submit" class="btn btn-primary" style="padding:12px 26px; font-size:15.5px;">
+              Bắt đầu làm bài thi →
+            </button>
+          </div>
+        </form>
+      </div>
+    </section>
+
+    <!-- MÀN HÌNH 2: LÀM BÀI THI -->
+    <section id="screen-exam" class="hidden">
+      <!-- HUD cố định: Thông tin học viên + Đồng hồ + Điều hướng -->
+      <div class="exam-hud">
+        <div class="hud-row">
+          <div>
+            <strong id="hud-student-info">Học viên</strong>
+            <span class="badge badge-done" id="hud-progress-badge" style="margin-left:8px;">Đã ghi âm: 0/5 câu</span>
+          </div>
+          <div class="timer-group">
+            <div class="timer-box">
+              <div>
+                <div class="timer-label">Tổng thời gian</div>
+                <div class="timer-val" id="total-timer">00:00</div>
+              </div>
+            </div>
+            <div class="timer-box" id="stage-timer-box">
+              <div>
+                <div class="timer-label" id="stage-timer-label">Đồng hồ gợi ý</div>
+                <div class="timer-val" id="stage-timer">00:00</div>
+              </div>
+            </div>
+            <button type="button" id="btn-submit-top" class="btn btn-jade">Nộp bài thi</button>
+          </div>
+        </div>
+
+        <div class="hud-row">
+          <div class="part-tabs" id="part-tabs"></div>
+          <div class="part-tabs" id="question-pills"></div>
+        </div>
+      </div>
+
+      <!-- Audio giới thiệu chung -->
+      <div class="card" style="padding:16px 20px;">
+        <div class="audio-panel" style="margin:0;">
+          <div class="audio-panel-head">
+            <span><strong>🔊 Lời chào & Giới thiệu chung kỳ thi</strong> <span class="muted">(Tùy chọn nghe trước khi làm Phần 1)</span></span>
+          </div>
+          <audio id="intro-audio" controls preload="metadata"></audio>
+        </div>
+      </div>
+
+      <!-- Nội dung từng Phần & từng Câu -->
+      <div id="part-container"></div>
+
+      <!-- Điều hướng cuối trang -->
+      <div class="card" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px;">
+        <button type="button" id="btn-prev-part" class="btn">← Phần trước</button>
+        <div style="display:flex; gap:10px; flex-wrap:wrap;">
+          <button type="button" id="btn-next-part" class="btn btn-primary">Phần tiếp theo →</button>
+          <button type="button" id="btn-submit-bottom" class="btn btn-jade hidden">✓ Hoàn tất & Nộp bài thi</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- MÀN HÌNH 3: NỘP BÀI THÀNH CÔNG -->
+    <section id="screen-done" class="hidden">
+      <div class="card" style="text-align:center; padding:36px 24px;">
+        <div style="font-size:46px; margin-bottom:8px;">🎉</div>
+        <h2 class="h1" style="color:var(--jade);">Đã nộp bài thi thành công!</h2>
+        <p class="muted">Bài làm và các file ghi âm của bạn đã được gửi tới giáo viên để chấm điểm.</p>
+
+        <div style="max-width:460px; margin:22px auto; text-align:left; background:var(--surface-alt); border:1px solid var(--border); border-radius:12px; padding:18px;">
+          <div style="display:flex; justify-content:space-between; margin-bottom:8px;">
+            <span class="muted">Mã bài nộp:</span>
+            <strong id="done-code" style="font-size:18px; color:var(--primary);">KN-0000</strong>
+          </div>
+          <div style="display:flex; justify-content:space-between; margin-bottom:8px;">
+            <span class="muted">Học viên:</span>
+            <strong id="done-name">-</strong>
+          </div>
+          <div style="display:flex; justify-content:space-between; margin-bottom:8px;">
+            <span class="muted">Lớp:</span>
+            <strong id="done-class">-</strong>
+          </div>
+          <div style="display:flex; justify-content:space-between; margin-bottom:8px;">
+            <span class="muted">Thời gian nộp:</span>
+            <strong id="done-time">-</strong>
+          </div>
+          <div style="display:flex; justify-content:space-between;">
+            <span class="muted">Tổng thời gian làm bài:</span>
+            <strong id="done-duration">-</strong>
+          </div>
+        </div>
+
+        <div class="audio-panel" style="max-width:460px; margin:16px auto; text-align:left;">
+          <div class="audio-panel-head">
+            <strong>🔊 Thông báo kết thúc bài thi</strong>
+          </div>
+          <audio id="outro-audio" controls preload="metadata"></audio>
+        </div>
+
+        <div style="display:flex; justify-content:center; gap:12px; margin-top:22px; flex-wrap:wrap;">
+          <a id="done-results-link" href="/results" class="btn btn-primary">Xem trạng thái & Kết quả bài làm →</a>
+          <button type="button" class="btn" onclick="location.reload()">Làm lượt thi mới</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Modal xác nhận nộp bài -->
+  <div id="submit-modal" class="modal-backdrop">
+    <div class="modal-box">
+      <h3 class="h2">Xác nhận nộp bài thi</h3>
+      <div id="submit-summary" style="margin:12px 0;"></div>
+      <div id="upload-progress-wrap" class="hidden" style="margin:14px 0;">
+        <div class="muted" id="upload-progress-text">Đang tải file ghi âm lên hệ thống...</div>
+        <div class="meter-wrap" style="margin-top:8px; height:12px;">
+          <div class="meter-bar" id="upload-progress-bar" style="background:var(--jade);"></div>
+        </div>
+      </div>
+      <div id="submit-error" class="alert alert-error hidden"></div>
+      <div style="display:flex; justify-content:flex-end; gap:10px; margin-top:18px;">
+        <button type="button" id="btn-cancel-submit" class="btn">Quay lại kiểm tra</button>
+        <button type="button" id="btn-confirm-submit" class="btn btn-jade">Xác nhận nộp bài</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal phóng to ảnh Câu 3 -->
+  <div id="img-modal" class="modal-backdrop" onclick="this.classList.remove('open')">
+    <div class="modal-img-box" onclick="event.stopPropagation()">
+      <img id="img-modal-src" src="" alt="Hình minh họa" />
+      <div id="img-modal-caption" style="font-weight:700; margin-top:10px;"></div>
+      <button type="button" class="btn btn-sm" style="margin-top:10px;" onclick="document.getElementById('img-modal').classList.remove('open')">Đóng</button>
+    </div>
+  </div>
+
+  <script src="/static/exam.js"></script>
+</body>
+</html>

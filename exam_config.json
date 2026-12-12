@@ -1,0 +1,133 @@
+{
+  "exam_id": "midterm-intermediate-speaking",
+  "title": "ĐỀ THI NÓI GIỮA KHÓA",
+  "subtitle": "KHÓA TÍCH HỢP TRUNG CẤP · Chuẩn HSK 4 Khẩu ngữ",
+  "total_questions": 5,
+  "recommended_total_minutes": 20,
+  "intro_audio": "/assets/audio/intro.m4a",
+  "intro_audio_label": "Nghe lời chào & giới thiệu chung kỳ thi (HSK 4)",
+  "outro_audio": "/assets/audio/outro.m4a",
+  "outro_audio_label": "Thông báo kết thúc bài thi",
+  "parts": [
+    {
+      "id": "part1",
+      "part_number": 1,
+      "title": "第一部分 · Phần 1",
+      "subtitle": "第1–2题：听后复述 (Nghe và nhắc lại)",
+      "instruction_vi": "Mỗi câu bạn sẽ nghe một đoạn tiếng Trung ngắn. Sau tiếng \"嘀\" (tít), hãy bật ghi âm và nhắc lại đầy đủ, chính xác nội dung vừa nghe.",
+      "intro_audio": "/assets/audio/part1_intro.m4a",
+      "intro_audio_label": "Nghe hướng dẫn Phần 1 (Câu 1–2)",
+      "prep_seconds": 0,
+      "allow_notes": false,
+      "questions": [
+        {
+          "id": "q1",
+          "number": 1,
+          "title": "Câu 1 (第1题)",
+          "prompt_zh": "第1题：听后复述",
+          "prompt_vi": "Nghe đoạn văn Câu 1 (có sẵn tiếng \"嘀\" ở cuối) và ghi âm nhắc lại.",
+          "audio": "/assets/audio/q1.m4a",
+          "audio_label": "Phát file nghe Câu 1",
+          "recommended_plays": 2,
+          "answer_seconds": 40,
+          "max_score": 20,
+          "images": [],
+          "teacher_script": "他原来很胖，但是因为坚持运动减肥，所以瘦了很多。看到现在的他，大家都非常惊讶。",
+          "teacher_rubric": "Đủ ý: trước đây rất béo → kiên trì vận động giảm cân → gầy đi nhiều → mọi người nhìn thấy rất kinh ngạc. Chú ý phát âm thanh điệu và độ trôi chảy."
+        },
+        {
+          "id": "q2",
+          "number": 2,
+          "title": "Câu 2 (第2题)",
+          "prompt_zh": "第2题：听后复述",
+          "prompt_vi": "Nghe đoạn văn Câu 2 (có sẵn tiếng \"嘀\" ở cuối) và ghi âm nhắc lại.",
+          "audio": "/assets/audio/q2.m4a",
+          "audio_label": "Phát file nghe Câu 2",
+          "recommended_plays": 2,
+          "answer_seconds": 40,
+          "max_score": 20,
+          "images": [],
+          "teacher_script": "小明很聪明，虽然没有在学校读过几年书，可是他喜欢看书，多少年来一直坚持学习。他读了很多关于法律方面的书，所以上次他顺利通过律师证考试，大家一点儿也不吃惊。",
+          "teacher_rubric": "Đủ ý: Tiểu Minh thông minh → ít học ở trường nhưng thích đọc sách, nhiều năm kiên trì tự học → đọc nhiều sách luật → thi đỗ chứng chỉ luật sư thuận lợi, mọi người không hề ngạc nhiên."
+        }
+      ]
+    },
+    {
+      "id": "part2",
+      "part_number": 2,
+      "title": "第二部分 · Phần 2",
+      "subtitle": "第3题：看图说话 (Nhìn tranh nói)",
+      "instruction_vi": "Quan sát 3 bức tranh (1, 2, 3) dưới đây. Bạn có 3 phút chuẩn bị dàn ý (có thể gõ nháp vào khung ghi chú), sau đó ghi âm nói một đoạn văn hoàn chỉnh trong 2 phút.",
+      "intro_audio": "/assets/audio/part2_prep.m4a",
+      "intro_audio_label": "Nghe hướng dẫn chuẩn bị Phần 2 (3 phút chuẩn bị)",
+      "prep_seconds": 180,
+      "allow_notes": true,
+      "notes_placeholder": "Ghi chú dàn ý (提纲) cho Câu 3 (không bắt buộc, có thể xem lại khi ghi âm)...",
+      "questions": [
+        {
+          "id": "q3",
+          "number": 3,
+          "title": "Câu 3 (第3题)",
+          "prompt_zh": "第3题：看图说话",
+          "prompt_vi": "Kết nối nội dung 3 bức tranh (1 → 2 → 3) thành một câu chuyện/đoạn văn bằng tiếng Trung.",
+          "audio": "/assets/audio/part2_answer.m4a",
+          "audio_label": "Phát hiệu lệnh bắt đầu trả lời Câu 3",
+          "recommended_plays": 2,
+          "answer_seconds": 120,
+          "max_score": 20,
+          "images": [
+            { "label": "Tranh 1", "url": "/assets/images/q3_pic1.jpg" },
+            { "label": "Tranh 2", "url": "/assets/images/q3_pic2.jpg" },
+            { "label": "Tranh 3", "url": "/assets/images/q3_pic3.jpg" }
+          ],
+          "teacher_script": "Gợi ý mạch nội dung 3 tranh:\n(1) Đồng hồ chỉ 9:05, nhân vật vẫn đang ngủ (ngủ quên / dậy muộn).\n(2) Ra đường gặp cảnh tắc đường nghiêm trọng (đông xe máy, xe buýt).\n(3) Đến buổi phỏng vấn xin việc (có thể bị muộn / đứng trước hội đồng tuyển dụng).",
+          "teacher_rubric": "Liên kết được cả 3 bức tranh hợp lý, sử dụng từ nối tự nhiên (因为、所以、先…然后…、结果…), phát âm chuẩn và đủ độ dài."
+        }
+      ]
+    },
+    {
+      "id": "part3",
+      "part_number": 3,
+      "title": "第三部分 · Phần 3",
+      "subtitle": "第4–5题：回答问题 (Trả lời câu hỏi)",
+      "instruction_vi": "Đọc trước Câu 4 và Câu 5. Bạn có 7 phút chuẩn bị dàn ý cho cả hai câu, sau đó ghi âm trả lời lần lượt từng câu (mỗi câu 2 phút).",
+      "intro_audio": "/assets/audio/part3_prep.m4a",
+      "intro_audio_label": "Nghe hướng dẫn chuẩn bị Phần 3 (7 phút chuẩn bị)",
+      "prep_seconds": 420,
+      "allow_notes": true,
+      "notes_placeholder": "Ghi chú dàn ý (提纲) cho Câu 4 và Câu 5 (không bắt buộc)...",
+      "questions": [
+        {
+          "id": "q4",
+          "number": 4,
+          "title": "Câu 4 (第4题)",
+          "prompt_zh": "4. 请讲一讲你最舍不得的一次告别。",
+          "prompt_vi": "Hãy kể về một lần chia tay mà bạn lưu luyến / không nỡ rời xa nhất.",
+          "audio": "/assets/audio/q4_answer.m4a",
+          "audio_label": "Phát hiệu lệnh bắt đầu trả lời Câu 4",
+          "recommended_plays": 2,
+          "answer_seconds": 120,
+          "max_score": 20,
+          "images": [],
+          "teacher_script": "4. 请讲一讲你最舍不得的一次告别。",
+          "teacher_rubric": "Trả lời đúng trọng tâm (lần chia tay lưu luyến nhất), có bối cảnh, diễn biến, cảm xúc, dùng từ vựng & cấu trúc trung cấp tự nhiên."
+        },
+        {
+          "id": "q5",
+          "number": 5,
+          "title": "Câu 5 (第5题)",
+          "prompt_zh": "5. 请讲一讲你对家人表达爱的方式。",
+          "prompt_vi": "Hãy kể về cách bạn thể hiện tình yêu thương đối với người thân trong gia đình.",
+          "audio": "/assets/audio/q5_answer.m4a",
+          "audio_label": "Phát hiệu lệnh bắt đầu trả lời Câu 5",
+          "recommended_plays": 2,
+          "answer_seconds": 120,
+          "max_score": 20,
+          "images": [],
+          "teacher_script": "5. 请讲一讲你对家人表达爱的方式。",
+          "teacher_rubric": "Trình bày rõ cách thể hiện tình cảm với gia đình kèm ví dụ cụ thể, ngữ điệu tự nhiên, ít lỗi ngữ pháp."
+        }
+      ]
+    }
+  ]
+}
