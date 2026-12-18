@@ -8,6 +8,7 @@
     studentClass: "",
     studentNote: "",
     currentPartIdx: 0,
+    lastAudioTime: 0,
     totalSeconds: 0,
     cueInterval: null,
 
@@ -214,8 +215,7 @@
   $("#btn-resume-audio").addEventListener("click", () => {
     $("#btn-resume-audio").classList.add("hidden");
     if (state.timeline[state.activeCueIdx]?.kind === "answer" && !state.activeRecorder) {
-      state.activeCueIdx = -1;
-      syncTimeline();
+      syncTimeline({ retryRecording: true });
     } else {
       $("#exam-audio").play().catch(showResumeButton);
     }
@@ -225,24 +225,27 @@
     $("#btn-resume-audio").classList.remove("hidden");
   }
 
-  async function syncTimeline() {
+  async function syncTimeline({ retryRecording = false } = {}) {
     if (state.changingCue || !state.timeline) return;
     const audio = $("#exam-audio");
-    state.totalSeconds = Math.floor(audio.currentTime);
+    // Trình duyệt có thể làm tròn thời gian về trước ranh giới vừa qua.
+    // Chỉ tiến sang mốc mới, không tua file hoặc mở lại câu đã ghi.
+    const now = Math.max(audio.currentTime, state.lastAudioTime);
+    state.lastAudioTime = now;
+    state.totalSeconds = Math.floor(now);
     $("#total-timer").textContent = formatTime(state.totalSeconds);
-    const idx = state.timeline.findIndex((cue) => audio.currentTime >= cue.start && audio.currentTime < cue.end);
+    const idx = state.timeline.findIndex((cue) => now >= cue.start && now < cue.end);
     if (idx < 0) return;
     const cue = state.timeline[idx];
 
-    if (idx !== state.activeCueIdx) {
+    if (idx !== state.activeCueIdx || retryRecording) {
       state.changingCue = true;
-      const previous = state.timeline[state.activeCueIdx];
+      const previous = retryRecording ? null : state.timeline[state.activeCueIdx];
       if (previous?.kind === "answer") {
         audio.pause();
         await stopRecording();
       }
       state.activeCueIdx = idx;
-      if (audio.currentTime - cue.start > 0.05) audio.currentTime = cue.start;
       if (cue.part && state.currentPartIdx !== cue.part - 1) renderExamPart(cue.part - 1);
       if (cue.kind === "question_audio") {
         const qid = `q${cue.question}`;
@@ -271,7 +274,7 @@
       });
       state.changingCue = false;
     }
-    state.stageSecondsLeft = Math.max(0, Math.ceil(cue.end - audio.currentTime));
+    state.stageSecondsLeft = Math.max(0, Math.ceil(cue.end - now));
     state.stageRunning = cue.kind === "prep" || cue.kind === "answer";
     updateStageTimerUI();
     const explanationKey = cue.kind === "intro" ? "intro"
@@ -282,7 +285,7 @@
       : cue.kind === "question_audio" && cue.question >= 4 ? `q${cue.question}_answer`
       : cue.kind === "outro" ? "outro" : "";
     const lines = state.exam.explanations_vi[explanationKey] || [];
-    const spokenSeconds = audio.currentTime - cue.start;
+    const spokenSeconds = now - cue.start;
     const line = [...lines].reverse().find((item) => spokenSeconds >= item.at) || lines[0];
     $("#audio-explanation").textContent = line?.text || "";
   }
